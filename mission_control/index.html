@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NASA JPL Open Source Rover - Mission Control Station</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Three.js and OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <div class="mission-control-root">
+    <!-- Top Header / Telemetry Bar -->
+    <header class="top-nav">
+      <div class="brand">
+        <div class="logo-badge">JPL</div>
+        <div class="title-group">
+          <h1>OPEN SOURCE ROVER (OSR)</h1>
+          <span class="sub">MISSION CONTROL & DIGITAL TWIN SIMULATION</span>
+        </div>
+      </div>
+      <div class="status-indicators">
+        <div class="status-pill status-online" id="server-status">
+          <span class="pulse-dot"></span> <span id="status-text">LINK: ONLINE</span>
+        </div>
+        <div class="status-pill" id="battery-status-pill">
+          <span class="pill-label">BAT:</span> <span id="header-battery">16.2V (92%)</span>
+        </div>
+        <div class="status-pill" id="mode-status-pill">
+          <span class="pill-label">MODE:</span> <span id="header-mode">INTUITIVE</span>
+        </div>
+        <button class="btn btn-estop" id="btn-estop">E-STOP</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="main-layout">
+      <!-- Left Telemetry & Controls Panel -->
+      <aside class="sidebar sidebar-left">
+        <!-- Telemetry Summary -->
+        <section class="glass-card">
+          <div class="card-header">
+            <h3>TELEMETRY & ODOMETRY</h3>
+            <span class="live-tag">LIVE 20Hz</span>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-box">
+              <span class="stat-label">POSITION (X, Y)</span>
+              <span class="stat-val" id="stat-pos">0.00, 0.00 m</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">HEADING</span>
+              <span class="stat-val" id="stat-heading">0.0°</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">SPEED</span>
+              <span class="stat-val highlight" id="stat-speed">0.00 m/s</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">TURNING RADIUS</span>
+              <span class="stat-val highlight" id="stat-radius">INF</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Corner Steering Servos -->
+        <section class="glass-card">
+          <div class="card-header">
+            <h3>4-CORNER STEERING ANGLES</h3>
+          </div>
+          <div class="corner-grid">
+            <div class="corner-item">
+              <span class="corner-name">FRONT LEFT</span>
+              <div class="angle-display">
+                <span class="angle-val" id="angle-fl">0.0°</span>
+              </div>
+              <div class="angle-bar-track"><div class="angle-bar-fill" id="bar-fl"></div></div>
+            </div>
+            <div class="corner-item">
+              <span class="corner-name">FRONT RIGHT</span>
+              <div class="angle-display">
+                <span class="angle-val" id="angle-fr">0.0°</span>
+              </div>
+              <div class="angle-bar-track"><div class="angle-bar-fill" id="bar-fr"></div></div>
+            </div>
+            <div class="corner-item">
+              <span class="corner-name">BACK LEFT</span>
+              <div class="angle-display">
+                <span class="angle-val" id="angle-bl">0.0°</span>
+              </div>
+              <div class="angle-bar-track"><div class="angle-bar-fill" id="bar-bl"></div></div>
+            </div>
+            <div class="corner-item">
+              <span class="corner-name">BACK RIGHT</span>
+              <div class="angle-display">
+                <span class="angle-val" id="angle-br">0.0°</span>
+              </div>
+              <div class="angle-bar-track"><div class="angle-bar-fill" id="bar-br"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6 Drive Wheels Velocity -->
+        <section class="glass-card">
+          <div class="card-header">
+            <h3>6-WHEEL DRIVE SPEEDS</h3>
+          </div>
+          <div class="wheel-grid">
+            <div class="wheel-item"><span class="w-label">L-FRONT</span><span class="w-val" id="w-lf">0.00 rad/s</span></div>
+            <div class="wheel-item"><span class="w-label">R-FRONT</span><span class="w-val" id="w-rf">0.00 rad/s</span></div>
+            <div class="wheel-item"><span class="w-label">L-MID</span><span class="w-val" id="w-lm">0.00 rad/s</span></div>
+            <div class="wheel-item"><span class="w-label">R-MID</span><span class="w-val" id="w-rm">0.00 rad/s</span></div>
+            <div class="wheel-item"><span class="w-label">L-BACK</span><span class="w-val" id="w-lb">0.00 rad/s</span></div>
+            <div class="wheel-item"><span class="w-label">R-BACK</span><span class="w-val" id="w-rb">0.00 rad/s</span></div>
+          </div>
+        </section>
+
+        <!-- INA260 Power Telemetry -->
+        <section class="glass-card">
+          <div class="card-header">
+            <h3>INA260 POWER SENSOR</h3>
+          </div>
+          <div class="power-meter-container">
+            <div class="power-bar-track">
+              <div class="power-bar-fill" id="soc-bar" style="width: 92%;"></div>
+            </div>
+            <div class="power-stat-row">
+              <div><span class="sub-label">VOLTAGE:</span> <strong id="val-volt">16.20 V</strong></div>
+              <div><span class="sub-label">CURRENT:</span> <strong id="val-curr">0.80 A</strong></div>
+              <div><span class="sub-label">POWER:</span> <strong id="val-watt">12.96 W</strong></div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Center 3D Simulation Viewport -->
+      <section class="viewport-center">
+        <div id="canvas-container"></div>
+
+        <!-- 3D Viewport Overlay HUD -->
+        <div class="viewport-hud-top">
+          <div class="cam-controls">
+            <button class="btn btn-hud active" id="btn-cam-follow">FOLLOW ROVER</button>
+            <button class="btn btn-hud" id="btn-cam-top">TOP VIEW</button>
+            <button class="btn btn-hud" id="btn-cam-reset">RESET VIEW</button>
+          </div>
+          <div class="coords-display">
+            X: <span id="hud-x">0.00</span> | Y: <span id="hud-y">0.00</span> | HDG: <span id="hud-h">0.0°</span>
+          </div>
+        </div>
+
+        <div class="viewport-hud-bottom">
+          <div class="key-hint">
+            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive & Steer | 
+            <kbd>Q</kbd><kbd>E</kbd> Spin In Place | 
+            <kbd>SPACE</kbd> E-Stop
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Teleoperation & Trajectory Panel -->
+      <aside class="sidebar sidebar-right">
+        <!-- 2D Trajectory Map -->
+        <section class="glass-card">
+          <div class="card-header">
+            <h3>TRAJECTORY MAP</h3>
+            <button class="btn btn-sm" id="btn-reset-map">RESET</button>
+          </div>
+          <div class="map-container">
+            <canvas id="map-canvas" width="280" height="200"></canvas>
+          </div>
+        </section>
+
+        <!-- Teleoperation Controls -->
+        <section class="glass-card">
+          <div class="card-header">
+            <h3>TELEOPERATION DOCK</h3>
+          </div>
+          
+          <div class="control-mode-toggle">
+            <label class="toggle-container">
+              <input type="checkbox" id="toggle-intuitive" checked>
+              <span class="toggle-slider"></span>
+              <span class="toggle-text">Intuitive Steering Mode</span>
+            </label>
+          </div>
+
+          <div class="sliders-group">
+            <div class="slider-item">
+              <label>MAX SPEED: <span id="label-max-speed">0.50 m/s</span></label>
+              <input type="range" id="slider-speed" min="0.1" max="1.2" step="0.05" value="0.5">
+            </div>
+            <div class="slider-item">
+              <label>STEER SENSITIVITY: <span id="label-steer-sens">1.0x</span></label>
+              <input type="range" id="slider-steer" min="0.5" max="2.0" step="0.1" value="1.0">
+            </div>
+          </div>
+
+          <!-- Virtual Touch / Mouse Joystick -->
+          <div class="joystick-wrapper">
+            <div class="joystick-title">VIRTUAL DRIVE JOYSTICK</div>
+            <div class="joystick-base" id="joystick-base">
+              <div class="joystick-nipple" id="joystick-nipple"></div>
+            </div>
+          </div>
+
+          <!-- Manual Command Buttons -->
+          <div class="manual-btn-grid">
+            <button class="btn btn-dir" id="btn-spin-left">↺ SPIN L</button>
+            <button class="btn btn-dir" id="btn-fwd">▲ FWD</button>
+            <button class="btn btn-dir" id="btn-spin-right">↻ SPIN R</button>
+            <button class="btn btn-dir" id="btn-left">◄ LEFT</button>
+            <button class="btn btn-dir btn-stop" id="btn-stop">■ STOP</button>
+            <button class="btn btn-dir" id="btn-right">► RIGHT</button>
+            <div></div>
+            <button class="btn btn-dir" id="btn-rev">▼ REV</button>
+            <div></div>
+          </div>
+        </section>
+
+        <!-- Servo PWM Calibration -->
+        <section class="glass-card">
+          <div class="card-header">
+            <h3>SERVO CENTER CALIBRATION</h3>
+          </div>
+          <div class="cal-sliders">
+            <div class="cal-item">
+              <label>CH0 (BR): <span id="cal-val-0">148°</span></label>
+              <input type="range" id="cal-0" min="100" max="200" value="148">
+            </div>
+            <div class="cal-item">
+              <label>CH1 (FR): <span id="cal-val-1">155°</span></label>
+              <input type="range" id="cal-1" min="100" max="200" value="155">
+            </div>
+            <div class="cal-item">
+              <label>CH2 (FL): <span id="cal-val-2">148°</span></label>
+              <input type="range" id="cal-2" min="100" max="200" value="148">
+            </div>
+            <div class="cal-item">
+              <label>CH3 (BL): <span id="cal-val-3">158°</span></label>
+              <input type="range" id="cal-3" min="100" max="200" value="158">
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
